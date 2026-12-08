@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { api } from '../api';
 
 const TIME_SLOTS = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30'];
 
 export default function BookAppointmentPage() {
+  const { token, logout } = useAuth();
+  const navigate = useNavigate();
+  const [message, setMessage] = useState('');
   const [doctors, setDoctors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [doctorId, setDoctorId] = useState('');
@@ -25,8 +30,25 @@ export default function BookAppointmentPage() {
     ? Math.round(doctor.consultationFee * (visitType === 'video' ? 0.8 : 1))
     : 0;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+    setMessage('');
+    try {
+      const data = await api('/appointments', {
+        method: 'POST',
+        token,
+        body: { doctorId, date, timeSlot, visitType },
+      });
+      setMessage(`Booked! Appointment No: ${data.data.appointmentNo}`);
+    } catch (err) {
+      if (err.status === 401) {
+        logout();
+        navigate('/');
+      } else {
+        setError(err.message); // e.g. slot already taken
+      }
+    }
   };
 
   if (loading) return <p>Loading doctors…</p>;
@@ -54,6 +76,7 @@ export default function BookAppointmentPage() {
         <strong>Payable fee: ₹{fee}</strong>
         <button>Book</button>
       </form>
+      {message && <p className="success">{message}</p>}
       {error && <p className="error">{error}</p>}
     </>
   );
