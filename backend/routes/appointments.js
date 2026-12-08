@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const appointmentEvents = require('../events/appointmentEvents');
 const Appointment = require('../models/Appointment');
 const Doctor = require('../models/Doctor');
 const authGuard = require('../middleware/authGuard');
@@ -26,6 +27,14 @@ router.post('/', authGuard, authorize('patient'), validateAppointment, async (re
 
   const appointment = await Appointment.create({
     appointmentNo, patientId: req.user.id, doctorId, date, timeSlot, visitType, fee,
+  });
+
+  // not awaited: the response does not wait for the reminder
+  appointmentEvents.emit('appointment-booked', {
+    appointmentNo,
+    doctorName: doctor.name,
+    date: date.toISOString().slice(0, 10),
+    timeSlot,
   });
 
   res.status(201).json({ success: true, data: appointment });

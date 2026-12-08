@@ -6,6 +6,8 @@ const mongoose = require('mongoose');
 const requestLogger = require('./middleware/requestLogger');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
+require('./listeners/reminderListener'); // registered once at startup
+
 const app = express();
 
 app.use(requestLogger); // global, first so every request is logged
